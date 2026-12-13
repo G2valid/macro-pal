@@ -1,40 +1,42 @@
 //@version=6
-// Sessions & Levels: session high/low lines (no session boxes) plus
-// daily, weekly and monthly reference levels for NQ / ES futures.
-// Any two levels within the stack distance are "stacked": they are drawn
-// in a bright color. Everything else is drawn at reduced opacity.
+// Sessions & Levels: session high/low segments plus daily, weekly and
+// monthly reference levels for NQ / ES futures. Each level is drawn only
+// for its own period, with its name at the end of the line.
+// Levels within the stack distance of another level are "stacked" and
+// drawn in a bright color. All other levels are drawn at reduced opacity.
 // Session times are New York (ET). Daily levels use the futures day
 // (TradingView's "D" bars for CME futures start at 18:00 ET).
-indicator("Sessions & Levels", shorttitle="Sess&Lvls", overlay=true, max_labels_count=500)
+indicator("Sessions & Levels", shorttitle="Sess&Lvls", overlay=true, max_lines_count=500, max_labels_count=500)
 
 // ── Stacked levels ────────────────────────────────────────────
 grpX = "Stacked levels"
-stackDist  = input.float(15.0, "Stack distance (points)",         minval=0, step=0.5, group=grpX)
-stackCol   = input.color(#FFEB3B, "Stacked color",                group=grpX)
+stackDist  = input.float(15.0, "Stack distance (points)",    minval=0, step=0.5, group=grpX)
+stackCol   = input.color(#FFEB3B, "Stacked color",           group=grpX)
 dimOpacity = input.int(50, "Non-stacked opacity (%)", minval=0, maxval=100, group=grpX)
+inclSess   = input.bool(true, "Session levels can stack",    group=grpX)
 
 dimCol(c) => color.new(c, 100 - dimOpacity)
 
 // ── Sessions ──────────────────────────────────────────────────
 grpS = "Sessions"
-showSess   = input.bool(true, "Show session high/low lines", group=grpS)
-showSessLb = input.bool(true, "Session H/L labels",          group=grpS)
+showSess   = input.bool(true,  "Show session high/low lines", group=grpS)
+showSessLb = input.bool(false, "Session H/L labels",          group=grpS)
 
-showAsia = input.bool(true,          "Asia",             group=grpS)
+showAsia = input.bool(true,           "Asia",             group=grpS)
 asiaSess = input.session("2000-2400", "Asia time (ET)",   group=grpS)
-asiaCol  = input.color(#9C7BC9,      "Asia color",       group=grpS)
+asiaCol  = input.color(#9C7BC9,       "Asia color",       group=grpS)
 
-showLon  = input.bool(true,          "London",           group=grpS)
+showLon  = input.bool(true,           "London",           group=grpS)
 lonSess  = input.session("0200-0500", "London time (ET)", group=grpS)
-lonCol   = input.color(#4A9FE0,      "London color",     group=grpS)
+lonCol   = input.color(#4A9FE0,       "London color",     group=grpS)
 
-showAm   = input.bool(true,          "NY AM",            group=grpS)
+showAm   = input.bool(true,           "NY AM",            group=grpS)
 amSess   = input.session("0830-1100", "NY AM time (ET)",  group=grpS)
-amCol    = input.color(#3FB68B,      "NY AM color",      group=grpS)
+amCol    = input.color(#3FB68B,       "NY AM color",      group=grpS)
 
-showPm   = input.bool(true,          "NY PM",            group=grpS)
+showPm   = input.bool(true,           "NY PM",            group=grpS)
 pmSess   = input.session("1330-1600", "NY PM time (ET)",  group=grpS)
-nyPmCol   = input.color(#E6913E,      "NY PM color",      group=grpS)
+nyPmCol  = input.color(#E6913E,       "NY PM color",      group=grpS)
 
 // ── Key levels ────────────────────────────────────────────────
 grpL = "Key levels"
@@ -118,27 +120,6 @@ dAmL = showSess and showAm   and inAm ? amL : na
 dPmH = showSess and showPm   and inPm ? pmH : na
 dPmL = showSess and showPm   and inPm ? pmL : na
 
-// Session H/L labels at the end of each session
-noBg  = color.new(color.black, 100)
-endAs = not inAs and inAs[1]
-endLn = not inLn and inLn[1]
-endAm = not inAm and inAm[1]
-endPm = not inPm and inPm[1]
-
-if showSess and showSessLb
-    if showAsia and endAs
-        label.new(bar_index - 1, asH, "ASIA H", xloc.bar_index, yloc.price, noBg, label.style_label_down, asiaCol, size.tiny)
-        label.new(bar_index - 1, asL, "ASIA L", xloc.bar_index, yloc.price, noBg, label.style_label_up, asiaCol, size.tiny)
-    if showLon and endLn
-        label.new(bar_index - 1, lnH, "LDN H", xloc.bar_index, yloc.price, noBg, label.style_label_down, lonCol, size.tiny)
-        label.new(bar_index - 1, lnL, "LDN L", xloc.bar_index, yloc.price, noBg, label.style_label_up, lonCol, size.tiny)
-    if showAm and endAm
-        label.new(bar_index - 1, amH, "NY AM H", xloc.bar_index, yloc.price, noBg, label.style_label_down, amCol, size.tiny)
-        label.new(bar_index - 1, amL, "NY AM L", xloc.bar_index, yloc.price, noBg, label.style_label_up, amCol, size.tiny)
-    if showPm and endPm
-        label.new(bar_index - 1, pmH, "NY PM H", xloc.bar_index, yloc.price, noBg, label.style_label_down, nyPmCol, size.tiny)
-        label.new(bar_index - 1, pmL, "NY PM L", xloc.bar_index, yloc.price, noBg, label.style_label_up, nyPmCol, size.tiny)
-
 // ── Key levels ────────────────────────────────────────────────
 // Midnight open (00:00 ET), tracked from the first bar of the midnight hour
 inMid = not na(time(timeframe.period, "0000-0001", "America/New_York"))
@@ -162,85 +143,86 @@ mLow  = request.security(syminfo.tickerid, "M", low,  lookahead=barmerge.lookahe
 pmh   = request.security(syminfo.tickerid, "M", high[1], lookahead=barmerge.lookahead_on)
 pml   = request.security(syminfo.tickerid, "M", low[1],  lookahead=barmerge.lookahead_on)
 
-// Break the lines at each new period so levels don't slant between days
+// New period flags: each level's segment starts when its period starts
 brkMid = ta.change(midOpen) != 0
 brkD   = ta.change(dOpen) != 0
 brkW   = ta.change(wOpen) != 0
 brkM   = ta.change(mOpen) != 0
 
-// Key level values to display
-dMid = showMid and not brkMid ? midOpen : na
-dDO  = showDO  and not brkD   ? dOpen   : na
-dDH  = showDH  and not brkD   ? dHigh   : na
-dDL  = showDL  and not brkD   ? dLow    : na
-dPDH = showPDH and not brkD   ? pdh     : na
-dPDL = showPDL and not brkD   ? pdl     : na
-dWO  = showWO  and not brkW   ? wOpen   : na
-dPWH = showPWH and not brkW   ? pwh     : na
-dPWL = showPWL and not brkW   ? pwl     : na
-dMO  = showMO  and not brkM   ? mOpen   : na
-dMH  = showMH  and not brkM   ? mHigh   : na
-dML  = showML  and not brkM   ? mLow    : na
-dPMH = showPMH and not brkM   ? pmh     : na
-dPML = showPML and not brkM   ? pml     : na
+// Key level values to display (na when off)
+dMid = showMid ? midOpen : na
+dDO  = showDO  ? dOpen   : na
+dDH  = showDH  ? dHigh   : na
+dDL  = showDL  ? dLow    : na
+dPDH = showPDH ? pdh     : na
+dPDL = showPDL ? pdl     : na
+dWO  = showWO  ? wOpen   : na
+dPWH = showPWH ? pwh     : na
+dPWL = showPWL ? pwl     : na
+dMO  = showMO  ? mOpen   : na
+dMH  = showMH  ? mHigh   : na
+dML  = showML  ? mLow    : na
+dPMH = showPMH ? pmh     : na
+dPML = showPML ? pml     : na
 
-// ── Stack detection ───────────────────────────────────────────
-// Index layout: 0-7 session H/L (Asia, London, NY AM, NY PM), 8-21 key levels
+// ── Per-level arrays ──────────────────────────────────────────
+// Index: 0-1 Asia H/L, 2-3 London H/L, 4-5 NY AM H/L, 6-7 NY PM H/L,
+//        8 MID, 9 DO, 10 DH, 11 DL, 12 PDH, 13 PDL, 14 WO, 15 PWH, 16 PWL,
+//        17 MO, 18 MH, 19 ML, 20 PMH, 21 PML
 vals = array.from(dAsH, dAsL, dLnH, dLnL, dAmH, dAmL, dPmH, dPmL,
      dMid, dDO, dDH, dDL, dPDH, dPDL, dWO, dPWH, dPWL, dMO, dMH, dML, dPMH, dPML)
-stk  = array.new_bool(22, false)
 
+// Values that take part in stacking (session levels only if allowed)
+sv = array.from(inclSess ? dAsH : na, inclSess ? dAsL : na, inclSess ? dLnH : na, inclSess ? dLnL : na,
+     inclSess ? dAmH : na, inclSess ? dAmL : na, inclSess ? dPmH : na, inclSess ? dPmL : na,
+     dMid, dDO, dDH, dDL, dPDH, dPDL, dWO, dPWH, dPWL, dMO, dMH, dML, dPMH, dPML)
+
+// Stack detection: a level is stacked if any other active level is within the distance
+stk = array.new_bool(22, false)
 for i = 0 to 21
-    vi = array.get(vals, i)
+    vi = array.get(sv, i)
     if not na(vi)
         for j = 0 to 21
             if j != i
-                vj = array.get(vals, j)
+                vj = array.get(sv, j)
                 if not na(vj) and math.abs(vi - vj) <= stackDist
                     array.set(stk, i, true)
 
-// ── Level plots ───────────────────────────────────────────────
-// Stacked levels: bright color. Others: reduced opacity.
-plot(dAsH, title="Asia H",   color=array.get(stk, 0)  ? stackCol : dimCol(asiaCol), linewidth=2, style=plot.style_linebr)
-plot(dAsL, title="Asia L",   color=array.get(stk, 1)  ? stackCol : dimCol(asiaCol), linewidth=2, style=plot.style_linebr)
-plot(dLnH, title="London H", color=array.get(stk, 2)  ? stackCol : dimCol(lonCol),  linewidth=2, style=plot.style_linebr)
-plot(dLnL, title="London L", color=array.get(stk, 3)  ? stackCol : dimCol(lonCol),  linewidth=2, style=plot.style_linebr)
-plot(dAmH, title="NY AM H",  color=array.get(stk, 4)  ? stackCol : dimCol(amCol),   linewidth=2, style=plot.style_linebr)
-plot(dAmL, title="NY AM L",  color=array.get(stk, 5)  ? stackCol : dimCol(amCol),   linewidth=2, style=plot.style_linebr)
-plot(dPmH, title="NY PM H",  color=array.get(stk, 6)  ? stackCol : dimCol(nyPmCol), linewidth=2, style=plot.style_linebr)
-plot(dPmL, title="NY PM L",  color=array.get(stk, 7)  ? stackCol : dimCol(nyPmCol), linewidth=2, style=plot.style_linebr)
+// A new segment starts when the session or period starts
+newSeg = array.from(
+     inAs and not inAs[1], inAs and not inAs[1],
+     inLn and not inLn[1], inLn and not inLn[1],
+     inAm and not inAm[1], inAm and not inAm[1],
+     inPm and not inPm[1], inPm and not inPm[1],
+     brkMid, brkD, brkD, brkD, brkD, brkD, brkW, brkW, brkW, brkM, brkM, brkM, brkM, brkM)
 
-plot(dMid, title="MID",  color=array.get(stk, 8)  ? stackCol : dimCol(midCol), linewidth=2, style=plot.style_linebr)
-plot(dDO,  title="DO",   color=array.get(stk, 9)  ? stackCol : dimCol(midCol), linewidth=2, style=plot.style_linebr)
-plot(dDH,  title="DH",   color=array.get(stk, 10) ? stackCol : dimCol(dhlCol), linewidth=2, style=plot.style_linebr)
-plot(dDL,  title="DL",   color=array.get(stk, 11) ? stackCol : dimCol(dhlCol), linewidth=2, style=plot.style_linebr)
-plot(dPDH, title="PDH",  color=array.get(stk, 12) ? stackCol : dimCol(pdCol),  linewidth=2, style=plot.style_linebr)
-plot(dPDL, title="PDL",  color=array.get(stk, 13) ? stackCol : dimCol(pdCol),  linewidth=2, style=plot.style_linebr)
-plot(dWO,  title="WO",   color=array.get(stk, 14) ? stackCol : dimCol(woCol),  linewidth=2, style=plot.style_linebr)
-plot(dPWH, title="PWH",  color=array.get(stk, 15) ? stackCol : dimCol(pwCol),  linewidth=2, style=plot.style_linebr)
-plot(dPWL, title="PWL",  color=array.get(stk, 16) ? stackCol : dimCol(pwCol),  linewidth=2, style=plot.style_linebr)
-plot(dMO,  title="MO",   color=array.get(stk, 17) ? stackCol : dimCol(moCol),  linewidth=2, style=plot.style_linebr)
-plot(dMH,  title="MH",   color=array.get(stk, 18) ? stackCol : dimCol(moCol),  linewidth=2, style=plot.style_linebr)
-plot(dML,  title="ML",   color=array.get(stk, 19) ? stackCol : dimCol(moCol),  linewidth=2, style=plot.style_linebr)
-plot(dPMH, title="PMH",  color=array.get(stk, 20) ? stackCol : dimCol(pmCol),  linewidth=2, style=plot.style_linebr)
-plot(dPML, title="PML",  color=array.get(stk, 21) ? stackCol : dimCol(pmCol),  linewidth=2, style=plot.style_linebr)
+names = array.from("ASIA H", "ASIA L", "LDN H", "LDN L", "NY AM H", "NY AM L", "NY PM H", "NY PM L",
+     "MID", "DO", "DH", "DL", "PDH", "PDL", "WO", "PWH", "PWL", "MO", "MH", "ML", "PMH", "PML")
+cols  = array.from(asiaCol, asiaCol, lonCol, lonCol, amCol, amCol, nyPmCol, nyPmCol,
+     midCol, midCol, dhlCol, dhlCol, pdCol, pdCol, woCol, pwCol, pwCol, moCol, moCol, moCol, pmCol, pmCol)
 
-// ── Key level labels at the right edge ────────────────────────
-lvlN = array.from("MID", "DO", "DH", "DL", "PDH", "PDL", "WO", "PWH", "PWL", "MO", "MH", "ML", "PMH", "PML")
-lvlC = array.from(midCol, midCol, dhlCol, dhlCol, pdCol, pdCol, woCol, pwCol, pwCol, moCol, moCol, moCol, pmCol, pmCol)
+// ── Draw segments and labels ──────────────────────────────────
+noBg = color.new(color.black, 100)
+var array<line>  lns = array.new<line>(22)
+var array<label> lbs = array.new<label>(22)
 
-var array<label> lvlL = array.new<label>()
-if barstate.isfirst
-    for k = 0 to 13
-        array.push(lvlL, label.new(bar_index, 0.0, "", xloc.bar_index, yloc.price, noBg, label.style_label_left, array.get(lvlC, k), size.small))
-
-for k = 0 to 13
-    lb = array.get(lvlL, k)
-    v  = array.get(vals, 8 + k)
-    s  = array.get(stk, 8 + k)
-    if showKeyLbl and not na(v)
-        label.set_xy(lb, bar_index + 1, v)
-        label.set_text(lb, array.get(lvlN, k) + (showPrice ? " " + str.tostring(v, format.mintick) : ""))
-        label.set_textcolor(lb, s ? stackCol : dimCol(array.get(lvlC, k)))
-    else
-        label.set_text(lb, "")
+for i = 0 to 21
+    v = array.get(vals, i)
+    if not na(v)
+        cl     = array.get(stk, i) ? stackCol : dimCol(array.get(cols, i))
+        lbShow = i < 8 ? showSessLb : showKeyLbl
+        txt    = lbShow ? array.get(names, i) + (showPrice ? " " + str.tostring(v, format.mintick) : "") : ""
+        if array.get(newSeg, i) or na(array.get(lns, i))
+            array.set(lns, i, line.new(x1=bar_index, y1=v, x2=bar_index, y2=v, xloc=xloc.bar_index,
+                 extend=extend.none, color=cl, style=i >= 17 ? line.style_dashed : line.style_solid, width=1))
+            array.set(lbs, i, label.new(x=bar_index, y=v, text=txt, xloc=xloc.bar_index, yloc=yloc.price,
+                 color=noBg, style=label.style_label_left, textcolor=cl, size=size.small))
+        else
+            ln = array.get(lns, i)
+            line.set_xy2(ln, bar_index, v)
+            line.set_y1(ln, v)
+            line.set_color(ln, cl)
+            lb = array.get(lbs, i)
+            label.set_xy(lb, bar_index, v)
+            label.set_text(lb, txt)
+            label.set_textcolor(lb, cl)
