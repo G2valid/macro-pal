@@ -1,0 +1,194 @@
+//@version=5
+// Sessions & Levels: session high/low lines (no session boxes) plus
+// daily, weekly and monthly reference levels for NQ / ES futures.
+// Session times are New York (ET). Daily levels use the futures day
+// (TradingView's "D" bars for CME futures start at 18:00 ET).
+indicator("Sessions & Levels", shorttitle="Sess & Levels", overlay=true, max_labels_count=500)
+
+// ── Sessions ──────────────────────────────────────────────────
+grpS = "Sessions"
+showSess   = input.bool(true, "Show session high/low lines", group=grpS)
+showSessLb = input.bool(true, "Session H/L labels",          group=grpS)
+
+showAsia = input.bool(true,          "Asia",             group=grpS)
+asiaSess = input.session("2000-2400", "Asia time (ET)",   group=grpS)
+asiaCol  = input.color(#9C7BC9,      "Asia color",       group=grpS)
+
+showLon  = input.bool(true,          "London",           group=grpS)
+lonSess  = input.session("0200-0500", "London time (ET)", group=grpS)
+lonCol   = input.color(#4A9FE0,      "London color",     group=grpS)
+
+showAm   = input.bool(true,          "NY AM",            group=grpS)
+amSess   = input.session("0830-1100", "NY AM time (ET)",  group=grpS)
+amCol    = input.color(#3FB68B,      "NY AM color",      group=grpS)
+
+showPm   = input.bool(true,          "NY PM",            group=grpS)
+pmSess   = input.session("1330-1600", "NY PM time (ET)",  group=grpS)
+pmCol    = input.color(#E6913E,      "NY PM color",      group=grpS)
+
+// ── Key levels ────────────────────────────────────────────────
+grpL = "Key levels"
+showKeyLbl = input.bool(true,  "Key level labels",            group=grpL)
+showPrice  = input.bool(false, "Include price in labels",     group=grpL)
+
+showMid = input.bool(true,  "Midnight open 00:00 ET (MID)",   group=grpL)
+showDO  = input.bool(true,  "Daily open 18:00 ET (DO)",       group=grpL)
+showDH  = input.bool(false, "Daily high (DH)",                group=grpL)
+showDL  = input.bool(true,  "Daily low (DL)",                 group=grpL)
+showPDH = input.bool(true,  "Previous day high (PDH)",        group=grpL)
+showPDL = input.bool(true,  "Previous day low (PDL)",         group=grpL)
+showWO  = input.bool(true,  "Weekly open (WO)",               group=grpL)
+showPWH = input.bool(true,  "Previous week high (PWH)",       group=grpL)
+showPWL = input.bool(true,  "Previous week low (PWL)",        group=grpL)
+showMO  = input.bool(false, "Monthly open (MO)",              group=grpL)
+showMH  = input.bool(false, "Monthly high (MH)",              group=grpL)
+showML  = input.bool(false, "Monthly low (ML)",               group=grpL)
+showPMH = input.bool(false, "Previous month high (PMH)",      group=grpL)
+showPML = input.bool(false, "Previous month low (PML)",       group=grpL)
+
+midCol = input.color(#E0C27A, "MID / DO color",        group=grpL)
+dhlCol = input.color(#9AA3AE, "DH / DL color",         group=grpL)
+pdCol  = input.color(#C47A7A, "PDH / PDL color",       group=grpL)
+woCol  = input.color(#8FA6E8, "WO color",              group=grpL)
+pwCol  = input.color(#7B86E0, "PWH / PWL color",       group=grpL)
+moCol  = input.color(#B48FC8, "MO / MH / ML color",    group=grpL)
+pmCol  = input.color(#C48BC0, "PMH / PML color",       group=grpL)
+
+// ── Session state (New York time) ─────────────────────────────
+inAs = not na(time(timeframe.period, asiaSess, "America/New_York"))
+inLn = not na(time(timeframe.period, lonSess,  "America/New_York"))
+inAm = not na(time(timeframe.period, amSess,   "America/New_York"))
+inPm = not na(time(timeframe.period, pmSess,   "America/New_York"))
+
+// Session high/low, reset at each session start
+var float asH = na
+var float asL = na
+var float lnH = na
+var float lnL = na
+var float amH = na
+var float amL = na
+var float pmH = na
+var float pmL = na
+
+if inAs and not inAs[1]
+    asH := high
+    asL := low
+else if inAs
+    asH := math.max(asH, high)
+    asL := math.min(asL, low)
+
+if inLn and not inLn[1]
+    lnH := high
+    lnL := low
+else if inLn
+    lnH := math.max(lnH, high)
+    lnL := math.min(lnL, low)
+
+if inAm and not inAm[1]
+    amH := high
+    amL := low
+else if inAm
+    amH := math.max(amH, high)
+    amL := math.min(amL, low)
+
+if inPm and not inPm[1]
+    pmH := high
+    pmL := low
+else if inPm
+    pmH := math.max(pmH, high)
+    pmL := math.min(pmL, low)
+
+// Session H/L lines: plotted only while the session is active
+plot(showSess and showAsia and inAs ? asH : na, title="Asia H", color=asiaCol, linewidth=2, style=plot.style_linebr)
+plot(showSess and showAsia and inAs ? asL : na, title="Asia L", color=asiaCol, linewidth=2, style=plot.style_linebr)
+plot(showSess and showLon  and inLn ? lnH : na, title="London H", color=lonCol, linewidth=2, style=plot.style_linebr)
+plot(showSess and showLon  and inLn ? lnL : na, title="London L", color=lonCol, linewidth=2, style=plot.style_linebr)
+plot(showSess and showAm   and inAm ? amH : na, title="NY AM H", color=amCol, linewidth=2, style=plot.style_linebr)
+plot(showSess and showAm   and inAm ? amL : na, title="NY AM L", color=amCol, linewidth=2, style=plot.style_linebr)
+plot(showSess and showPm   and inPm ? pmH : na, title="NY PM H", color=pmCol, linewidth=2, style=plot.style_linebr)
+plot(showSess and showPm   and inPm ? pmL : na, title="NY PM L", color=pmCol, linewidth=2, style=plot.style_linebr)
+
+// Session H/L labels at the end of each session
+noBg = color.new(color.black, 100)
+endAs = not inAs and inAs[1]
+endLn = not inLn and inLn[1]
+endAm = not inAm and inAm[1]
+endPm = not inPm and inPm[1]
+
+if showSess and showSessLb
+    if showAsia and endAs
+        label.new(bar_index - 1, asH, "ASIA H", xloc.bar_index, yloc.price, noBg, label.style_label_down, asiaCol, size.tiny)
+        label.new(bar_index - 1, asL, "ASIA L", xloc.bar_index, yloc.price, noBg, label.style_label_up, asiaCol, size.tiny)
+    if showLon and endLn
+        label.new(bar_index - 1, lnH, "LDN H", xloc.bar_index, yloc.price, noBg, label.style_label_down, lonCol, size.tiny)
+        label.new(bar_index - 1, lnL, "LDN L", xloc.bar_index, yloc.price, noBg, label.style_label_up, lonCol, size.tiny)
+    if showAm and endAm
+        label.new(bar_index - 1, amH, "NY AM H", xloc.bar_index, yloc.price, noBg, label.style_label_down, amCol, size.tiny)
+        label.new(bar_index - 1, amL, "NY AM L", xloc.bar_index, yloc.price, noBg, label.style_label_up, amCol, size.tiny)
+    if showPm and endPm
+        label.new(bar_index - 1, pmH, "NY PM H", xloc.bar_index, yloc.price, noBg, label.style_label_down, pmCol, size.tiny)
+        label.new(bar_index - 1, pmL, "NY PM L", xloc.bar_index, yloc.price, noBg, label.style_label_up, pmCol, size.tiny)
+
+// ── Key levels ────────────────────────────────────────────────
+// Midnight open (00:00 ET), tracked from the first bar of the midnight hour
+inMid = not na(time(timeframe.period, "0000-0001", "America/New_York"))
+var float midOpen = na
+if inMid and not inMid[1]
+    midOpen := open
+
+dOpen = request.security(syminfo.tickerid, "D", open, lookahead=barmerge.lookahead_on)
+dHigh = request.security(syminfo.tickerid, "D", high, lookahead=barmerge.lookahead_off)
+dLow  = request.security(syminfo.tickerid, "D", low,  lookahead=barmerge.lookahead_off)
+pdh   = request.security(syminfo.tickerid, "D", high[1], lookahead=barmerge.lookahead_on)
+pdl   = request.security(syminfo.tickerid, "D", low[1],  lookahead=barmerge.lookahead_on)
+
+wOpen = request.security(syminfo.tickerid, "W", open, lookahead=barmerge.lookahead_on)
+pwh   = request.security(syminfo.tickerid, "W", high[1], lookahead=barmerge.lookahead_on)
+pwl   = request.security(syminfo.tickerid, "W", low[1],  lookahead=barmerge.lookahead_on)
+
+mOpen = request.security(syminfo.tickerid, "M", open, lookahead=barmerge.lookahead_on)
+mHigh = request.security(syminfo.tickerid, "M", high, lookahead=barmerge.lookahead_off)
+mLow  = request.security(syminfo.tickerid, "M", low,  lookahead=barmerge.lookahead_off)
+pmh   = request.security(syminfo.tickerid, "M", high[1], lookahead=barmerge.lookahead_on)
+pml   = request.security(syminfo.tickerid, "M", low[1],  lookahead=barmerge.lookahead_on)
+
+// Break the lines at each new period so levels don't slant between days
+brkMid = ta.change(midOpen) != 0
+brkD   = ta.change(dOpen) != 0
+brkW   = ta.change(wOpen) != 0
+brkM   = ta.change(mOpen) != 0
+
+plot(showMid and not brkMid ? midOpen : na, title="MID",  color=midCol, linewidth=1, style=plot.style_linebr)
+plot(showDO  and not brkD   ? dOpen   : na, title="DO",   color=midCol, linewidth=1, style=plot.style_linebr)
+plot(showDH  and not brkD   ? dHigh   : na, title="DH",   color=dhlCol, linewidth=1, style=plot.style_linebr)
+plot(showDL  and not brkD   ? dLow    : na, title="DL",   color=dhlCol, linewidth=1, style=plot.style_linebr)
+plot(showPDH and not brkD   ? pdh     : na, title="PDH",  color=pdCol,  linewidth=1, style=plot.style_linebr)
+plot(showPDL and not brkD   ? pdl     : na, title="PDL",  color=pdCol,  linewidth=1, style=plot.style_linebr)
+plot(showWO  and not brkW   ? wOpen   : na, title="WO",   color=woCol,  linewidth=1, style=plot.style_linebr)
+plot(showPWH and not brkW   ? pwh     : na, title="PWH",  color=pwCol,  linewidth=1, style=plot.style_linebr)
+plot(showPWL and not brkW   ? pwl     : na, title="PWL",  color=pwCol,  linewidth=1, style=plot.style_linebr)
+plot(showMO  and not brkM   ? mOpen   : na, title="MO",   color=moCol,  linewidth=1, style=plot.style_linebr)
+plot(showMH  and not brkM   ? mHigh   : na, title="MH",   color=moCol,  linewidth=1, style=plot.style_linebr)
+plot(showML  and not brkM   ? mLow    : na, title="ML",   color=moCol,  linewidth=1, style=plot.style_linebr)
+plot(showPMH and not brkM   ? pmh     : na, title="PMH",  color=pmCol,  linewidth=1, style=plot.style_linebr)
+plot(showPML and not brkM   ? pml     : na, title="PML",  color=pmCol,  linewidth=1, style=plot.style_linebr)
+
+// ── Key level labels at the right edge ────────────────────────
+lvlN  = array.from("MID", "DO", "DH", "DL", "PDH", "PDL", "WO", "PWH", "PWL", "MO", "MH", "ML", "PMH", "PML")
+lvlV  = array.from(midOpen, dOpen, dHigh, dLow, pdh, pdl, wOpen, pwh, pwl, mOpen, mHigh, mLow, pmh, pml)
+lvlOn = array.from(showMid, showDO, showDH, showDL, showPDH, showPDL, showWO, showPWH, showPWL, showMO, showMH, showML, showPMH, showPML)
+lvlC  = array.from(midCol, midCol, dhlCol, dhlCol, pdCol, pdCol, woCol, pwCol, pwCol, moCol, moCol, moCol, pmCol, pmCol)
+
+var array<label> lvlL = array.new<label>()
+if barstate.isfirst
+    for i = 0 to 13
+        array.push(lvlL, label.new(bar_index, 0.0, "", xloc.bar_index, yloc.price, color.new(color.black, 100), label.style_label_left, array.get(lvlC, i), size.small))
+
+for i = 0 to 13
+        lb = array.get(lvlL, i)
+        v  = array.get(lvlV, i)
+        if showKeyLbl and array.get(lvlOn, i) and not na(v)
+            label.set_xy(lb, bar_index + 1, v)
+            label.set_text(lb, array.get(lvlN, i) + (showPrice ? " " + str.tostring(v, format.mintick) : ""))
+        else
+            label.set_text(lb, "")
