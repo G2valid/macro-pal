@@ -1,11 +1,11 @@
-//@version=5
+//@version=6
 // Sessions & Levels: session high/low lines (no session boxes) plus
 // daily, weekly and monthly reference levels for NQ / ES futures.
 // Any two levels within the stack distance are "stacked": they are drawn
 // in a bright color. Everything else is drawn at reduced opacity.
 // Session times are New York (ET). Daily levels use the futures day
 // (TradingView's "D" bars for CME futures start at 18:00 ET).
-indicator("Sessions & Levels", shorttitle="Sess & Levels", overlay=true, max_labels_count=500)
+indicator("Sessions & Levels", shorttitle="Sess&Lvls", overlay=true, max_labels_count=500)
 
 // ── Stacked levels ────────────────────────────────────────────
 grpX = "Stacked levels"
@@ -34,7 +34,7 @@ amCol    = input.color(#3FB68B,      "NY AM color",      group=grpS)
 
 showPm   = input.bool(true,          "NY PM",            group=grpS)
 pmSess   = input.session("1330-1600", "NY PM time (ET)",  group=grpS)
-pmCol    = input.color(#E6913E,      "NY PM color",      group=grpS)
+nyPmCol   = input.color(#E6913E,      "NY PM color",      group=grpS)
 
 // ── Key levels ────────────────────────────────────────────────
 grpL = "Key levels"
@@ -136,8 +136,8 @@ if showSess and showSessLb
         label.new(bar_index - 1, amH, "NY AM H", xloc.bar_index, yloc.price, noBg, label.style_label_down, amCol, size.tiny)
         label.new(bar_index - 1, amL, "NY AM L", xloc.bar_index, yloc.price, noBg, label.style_label_up, amCol, size.tiny)
     if showPm and endPm
-        label.new(bar_index - 1, pmH, "NY PM H", xloc.bar_index, yloc.price, noBg, label.style_label_down, pmCol, size.tiny)
-        label.new(bar_index - 1, pmL, "NY PM L", xloc.bar_index, yloc.price, noBg, label.style_label_up, pmCol, size.tiny)
+        label.new(bar_index - 1, pmH, "NY PM H", xloc.bar_index, yloc.price, noBg, label.style_label_down, nyPmCol, size.tiny)
+        label.new(bar_index - 1, pmL, "NY PM L", xloc.bar_index, yloc.price, noBg, label.style_label_up, nyPmCol, size.tiny)
 
 // ── Key levels ────────────────────────────────────────────────
 // Midnight open (00:00 ET), tracked from the first bar of the midnight hour
@@ -207,8 +207,8 @@ plot(dLnH, title="London H", color=array.get(stk, 2)  ? stackCol : dimCol(lonCol
 plot(dLnL, title="London L", color=array.get(stk, 3)  ? stackCol : dimCol(lonCol),  linewidth=2, style=plot.style_linebr)
 plot(dAmH, title="NY AM H",  color=array.get(stk, 4)  ? stackCol : dimCol(amCol),   linewidth=2, style=plot.style_linebr)
 plot(dAmL, title="NY AM L",  color=array.get(stk, 5)  ? stackCol : dimCol(amCol),   linewidth=2, style=plot.style_linebr)
-plot(dPmH, title="NY PM H",  color=array.get(stk, 6)  ? stackCol : dimCol(pmCol),   linewidth=2, style=plot.style_linebr)
-plot(dPmL, title="NY PM L",  color=array.get(stk, 7)  ? stackCol : dimCol(pmCol),   linewidth=2, style=plot.style_linebr)
+plot(dPmH, title="NY PM H",  color=array.get(stk, 6)  ? stackCol : dimCol(nyPmCol), linewidth=2, style=plot.style_linebr)
+plot(dPmL, title="NY PM L",  color=array.get(stk, 7)  ? stackCol : dimCol(nyPmCol), linewidth=2, style=plot.style_linebr)
 
 plot(dMid, title="MID",  color=array.get(stk, 8)  ? stackCol : dimCol(midCol), linewidth=2, style=plot.style_linebr)
 plot(dDO,  title="DO",   color=array.get(stk, 9)  ? stackCol : dimCol(midCol), linewidth=2, style=plot.style_linebr)
