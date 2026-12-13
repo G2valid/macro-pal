@@ -1,9 +1,19 @@
 //@version=5
 // Sessions & Levels: session high/low lines (no session boxes) plus
 // daily, weekly and monthly reference levels for NQ / ES futures.
+// Any two levels within the stack distance are "stacked": they are drawn
+// in a bright color. Everything else is drawn at reduced opacity.
 // Session times are New York (ET). Daily levels use the futures day
 // (TradingView's "D" bars for CME futures start at 18:00 ET).
 indicator("Sessions & Levels", shorttitle="Sess & Levels", overlay=true, max_labels_count=500)
+
+// ── Stacked levels ────────────────────────────────────────────
+grpX = "Stacked levels"
+stackDist  = input.float(15.0, "Stack distance (points)",         minval=0, step=0.5, group=grpX)
+stackCol   = input.color(#FFEB3B, "Stacked color",                group=grpX)
+dimOpacity = input.int(50, "Non-stacked opacity (%)", minval=0, maxval=100, group=grpX)
+
+dimCol(c) => color.new(c, 100 - dimOpacity)
 
 // ── Sessions ──────────────────────────────────────────────────
 grpS = "Sessions"
@@ -98,18 +108,18 @@ else if inPm
     pmH := math.max(pmH, high)
     pmL := math.min(pmL, low)
 
-// Session H/L lines: plotted only while the session is active
-plot(showSess and showAsia and inAs ? asH : na, title="Asia H", color=asiaCol, linewidth=2, style=plot.style_linebr)
-plot(showSess and showAsia and inAs ? asL : na, title="Asia L", color=asiaCol, linewidth=2, style=plot.style_linebr)
-plot(showSess and showLon  and inLn ? lnH : na, title="London H", color=lonCol, linewidth=2, style=plot.style_linebr)
-plot(showSess and showLon  and inLn ? lnL : na, title="London L", color=lonCol, linewidth=2, style=plot.style_linebr)
-plot(showSess and showAm   and inAm ? amH : na, title="NY AM H", color=amCol, linewidth=2, style=plot.style_linebr)
-plot(showSess and showAm   and inAm ? amL : na, title="NY AM L", color=amCol, linewidth=2, style=plot.style_linebr)
-plot(showSess and showPm   and inPm ? pmH : na, title="NY PM H", color=pmCol, linewidth=2, style=plot.style_linebr)
-plot(showSess and showPm   and inPm ? pmL : na, title="NY PM L", color=pmCol, linewidth=2, style=plot.style_linebr)
+// Session values to display: na when the session is off or not active
+dAsH = showSess and showAsia and inAs ? asH : na
+dAsL = showSess and showAsia and inAs ? asL : na
+dLnH = showSess and showLon  and inLn ? lnH : na
+dLnL = showSess and showLon  and inLn ? lnL : na
+dAmH = showSess and showAm   and inAm ? amH : na
+dAmL = showSess and showAm   and inAm ? amL : na
+dPmH = showSess and showPm   and inPm ? pmH : na
+dPmL = showSess and showPm   and inPm ? pmL : na
 
 // Session H/L labels at the end of each session
-noBg = color.new(color.black, 100)
+noBg  = color.new(color.black, 100)
 endAs = not inAs and inAs[1]
 endLn = not inLn and inLn[1]
 endAm = not inAm and inAm[1]
@@ -158,37 +168,79 @@ brkD   = ta.change(dOpen) != 0
 brkW   = ta.change(wOpen) != 0
 brkM   = ta.change(mOpen) != 0
 
-plot(showMid and not brkMid ? midOpen : na, title="MID",  color=midCol, linewidth=1, style=plot.style_linebr)
-plot(showDO  and not brkD   ? dOpen   : na, title="DO",   color=midCol, linewidth=1, style=plot.style_linebr)
-plot(showDH  and not brkD   ? dHigh   : na, title="DH",   color=dhlCol, linewidth=1, style=plot.style_linebr)
-plot(showDL  and not brkD   ? dLow    : na, title="DL",   color=dhlCol, linewidth=1, style=plot.style_linebr)
-plot(showPDH and not brkD   ? pdh     : na, title="PDH",  color=pdCol,  linewidth=1, style=plot.style_linebr)
-plot(showPDL and not brkD   ? pdl     : na, title="PDL",  color=pdCol,  linewidth=1, style=plot.style_linebr)
-plot(showWO  and not brkW   ? wOpen   : na, title="WO",   color=woCol,  linewidth=1, style=plot.style_linebr)
-plot(showPWH and not brkW   ? pwh     : na, title="PWH",  color=pwCol,  linewidth=1, style=plot.style_linebr)
-plot(showPWL and not brkW   ? pwl     : na, title="PWL",  color=pwCol,  linewidth=1, style=plot.style_linebr)
-plot(showMO  and not brkM   ? mOpen   : na, title="MO",   color=moCol,  linewidth=1, style=plot.style_linebr)
-plot(showMH  and not brkM   ? mHigh   : na, title="MH",   color=moCol,  linewidth=1, style=plot.style_linebr)
-plot(showML  and not brkM   ? mLow    : na, title="ML",   color=moCol,  linewidth=1, style=plot.style_linebr)
-plot(showPMH and not brkM   ? pmh     : na, title="PMH",  color=pmCol,  linewidth=1, style=plot.style_linebr)
-plot(showPML and not brkM   ? pml     : na, title="PML",  color=pmCol,  linewidth=1, style=plot.style_linebr)
+// Key level values to display
+dMid = showMid and not brkMid ? midOpen : na
+dDO  = showDO  and not brkD   ? dOpen   : na
+dDH  = showDH  and not brkD   ? dHigh   : na
+dDL  = showDL  and not brkD   ? dLow    : na
+dPDH = showPDH and not brkD   ? pdh     : na
+dPDL = showPDL and not brkD   ? pdl     : na
+dWO  = showWO  and not brkW   ? wOpen   : na
+dPWH = showPWH and not brkW   ? pwh     : na
+dPWL = showPWL and not brkW   ? pwl     : na
+dMO  = showMO  and not brkM   ? mOpen   : na
+dMH  = showMH  and not brkM   ? mHigh   : na
+dML  = showML  and not brkM   ? mLow    : na
+dPMH = showPMH and not brkM   ? pmh     : na
+dPML = showPML and not brkM   ? pml     : na
+
+// ── Stack detection ───────────────────────────────────────────
+// Index layout: 0-7 session H/L (Asia, London, NY AM, NY PM), 8-21 key levels
+vals = array.from(dAsH, dAsL, dLnH, dLnL, dAmH, dAmL, dPmH, dPmL,
+     dMid, dDO, dDH, dDL, dPDH, dPDL, dWO, dPWH, dPWL, dMO, dMH, dML, dPMH, dPML)
+stk  = array.new_bool(22, false)
+
+for i = 0 to 21
+    vi = array.get(vals, i)
+    if not na(vi)
+        for j = 0 to 21
+            if j != i
+                vj = array.get(vals, j)
+                if not na(vj) and math.abs(vi - vj) <= stackDist
+                    array.set(stk, i, true)
+
+// ── Level plots ───────────────────────────────────────────────
+// Stacked levels: bright color. Others: reduced opacity.
+plot(dAsH, title="Asia H",   color=array.get(stk, 0)  ? stackCol : dimCol(asiaCol), linewidth=2, style=plot.style_linebr)
+plot(dAsL, title="Asia L",   color=array.get(stk, 1)  ? stackCol : dimCol(asiaCol), linewidth=2, style=plot.style_linebr)
+plot(dLnH, title="London H", color=array.get(stk, 2)  ? stackCol : dimCol(lonCol),  linewidth=2, style=plot.style_linebr)
+plot(dLnL, title="London L", color=array.get(stk, 3)  ? stackCol : dimCol(lonCol),  linewidth=2, style=plot.style_linebr)
+plot(dAmH, title="NY AM H",  color=array.get(stk, 4)  ? stackCol : dimCol(amCol),   linewidth=2, style=plot.style_linebr)
+plot(dAmL, title="NY AM L",  color=array.get(stk, 5)  ? stackCol : dimCol(amCol),   linewidth=2, style=plot.style_linebr)
+plot(dPmH, title="NY PM H",  color=array.get(stk, 6)  ? stackCol : dimCol(pmCol),   linewidth=2, style=plot.style_linebr)
+plot(dPmL, title="NY PM L",  color=array.get(stk, 7)  ? stackCol : dimCol(pmCol),   linewidth=2, style=plot.style_linebr)
+
+plot(dMid, title="MID",  color=array.get(stk, 8)  ? stackCol : dimCol(midCol), linewidth=2, style=plot.style_linebr)
+plot(dDO,  title="DO",   color=array.get(stk, 9)  ? stackCol : dimCol(midCol), linewidth=2, style=plot.style_linebr)
+plot(dDH,  title="DH",   color=array.get(stk, 10) ? stackCol : dimCol(dhlCol), linewidth=2, style=plot.style_linebr)
+plot(dDL,  title="DL",   color=array.get(stk, 11) ? stackCol : dimCol(dhlCol), linewidth=2, style=plot.style_linebr)
+plot(dPDH, title="PDH",  color=array.get(stk, 12) ? stackCol : dimCol(pdCol),  linewidth=2, style=plot.style_linebr)
+plot(dPDL, title="PDL",  color=array.get(stk, 13) ? stackCol : dimCol(pdCol),  linewidth=2, style=plot.style_linebr)
+plot(dWO,  title="WO",   color=array.get(stk, 14) ? stackCol : dimCol(woCol),  linewidth=2, style=plot.style_linebr)
+plot(dPWH, title="PWH",  color=array.get(stk, 15) ? stackCol : dimCol(pwCol),  linewidth=2, style=plot.style_linebr)
+plot(dPWL, title="PWL",  color=array.get(stk, 16) ? stackCol : dimCol(pwCol),  linewidth=2, style=plot.style_linebr)
+plot(dMO,  title="MO",   color=array.get(stk, 17) ? stackCol : dimCol(moCol),  linewidth=2, style=plot.style_linebr)
+plot(dMH,  title="MH",   color=array.get(stk, 18) ? stackCol : dimCol(moCol),  linewidth=2, style=plot.style_linebr)
+plot(dML,  title="ML",   color=array.get(stk, 19) ? stackCol : dimCol(moCol),  linewidth=2, style=plot.style_linebr)
+plot(dPMH, title="PMH",  color=array.get(stk, 20) ? stackCol : dimCol(pmCol),  linewidth=2, style=plot.style_linebr)
+plot(dPML, title="PML",  color=array.get(stk, 21) ? stackCol : dimCol(pmCol),  linewidth=2, style=plot.style_linebr)
 
 // ── Key level labels at the right edge ────────────────────────
-lvlN  = array.from("MID", "DO", "DH", "DL", "PDH", "PDL", "WO", "PWH", "PWL", "MO", "MH", "ML", "PMH", "PML")
-lvlV  = array.from(midOpen, dOpen, dHigh, dLow, pdh, pdl, wOpen, pwh, pwl, mOpen, mHigh, mLow, pmh, pml)
-lvlOn = array.from(showMid, showDO, showDH, showDL, showPDH, showPDL, showWO, showPWH, showPWL, showMO, showMH, showML, showPMH, showPML)
-lvlC  = array.from(midCol, midCol, dhlCol, dhlCol, pdCol, pdCol, woCol, pwCol, pwCol, moCol, moCol, moCol, pmCol, pmCol)
+lvlN = array.from("MID", "DO", "DH", "DL", "PDH", "PDL", "WO", "PWH", "PWL", "MO", "MH", "ML", "PMH", "PML")
+lvlC = array.from(midCol, midCol, dhlCol, dhlCol, pdCol, pdCol, woCol, pwCol, pwCol, moCol, moCol, moCol, pmCol, pmCol)
 
 var array<label> lvlL = array.new<label>()
 if barstate.isfirst
-    for i = 0 to 13
-        array.push(lvlL, label.new(bar_index, 0.0, "", xloc.bar_index, yloc.price, color.new(color.black, 100), label.style_label_left, array.get(lvlC, i), size.small))
+    for k = 0 to 13
+        array.push(lvlL, label.new(bar_index, 0.0, "", xloc.bar_index, yloc.price, noBg, label.style_label_left, array.get(lvlC, k), size.small))
 
-for i = 0 to 13
-        lb = array.get(lvlL, i)
-        v  = array.get(lvlV, i)
-        if showKeyLbl and array.get(lvlOn, i) and not na(v)
-            label.set_xy(lb, bar_index + 1, v)
-            label.set_text(lb, array.get(lvlN, i) + (showPrice ? " " + str.tostring(v, format.mintick) : ""))
-        else
-            label.set_text(lb, "")
+for k = 0 to 13
+    lb = array.get(lvlL, k)
+    v  = array.get(vals, 8 + k)
+    s  = array.get(stk, 8 + k)
+    if showKeyLbl and not na(v)
+        label.set_xy(lb, bar_index + 1, v)
+        label.set_text(lb, array.get(lvlN, k) + (showPrice ? " " + str.tostring(v, format.mintick) : ""))
+        label.set_textcolor(lb, s ? stackCol : dimCol(array.get(lvlC, k)))
+    else
+        label.set_text(lb, "")
